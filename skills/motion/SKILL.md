@@ -1,6 +1,6 @@
 ---
 name: motion
-description: Motion风格动画生成：参考图 → Nano Banana 生成关键帧 → Seedance 2.0 生成视频。触发词：/motion、动画、把图动起来、motion动画、图生视频。
+description: Motion风格动画生成（Google Flow 版）：参考图 → Flow 的 Nano Banana 生成关键帧 → Flow 的 Veo 生成视频。触发词：/motion、动画、把图动起来、motion动画、图生视频。
 ---
 
 # Motion 动画流水线
@@ -32,36 +32,42 @@ description: Motion风格动画生成：参考图 → Nano Banana 生成关键�
 
 视频 prompt 骨架：`Stop-motion paper collage animation, handmade cutout style. [主体动作]. All paper cutout elements wobble subtly with stop-motion jitter. Camera completely static. Flat 2D collage aesthetic, no 3D depth, no camera movement.`
 
-### 第 1 步：生成关键帧（Nano Banana）
+### 第 1 步：生成关键帧（Google Flow · Nano Banana）
 
-用 `mcp__nanobanana__gemini_generate_image`：
-- `reference_images`: [用户参考图路径]，保持风格/人物一致
+用 `mcp__google-flow__flow_generate_frame`（走用户已登录的 Google Flow 账号和积分，不需要 API Key）：
+- `reference_images`: [用户参考图本地路径]（最多 14 张），保持风格/人物一致
 - `prompt`: 描述首帧画面（英文写 prompt 效果更好）
-- `aspect_ratio`: 与最终视频一致（默认 "9:16"）
-- 需要更高质量时先 `set_model` 为 "pro"
+- `aspect_ratio`: "9:16" 或 "16:9"（视频只支持这两种，默认 9:16）
+- 需要更高质量时 `model` 用 "gemini-3-pro-image"（带文字的概念标签建议用它）；默认 "gemini-nano-banana-2.1"
+- `output_path`: 存到项目的 `out/` 目录，方便下一步引用
 
-如需首尾帧两张（动作幅度大的场景），再生成一张尾帧，`use_image_history: true` 保持一致性。简单动作只要首帧一张即可，别多生成。
+调用前先告诉用户这次会花 Flow 积分，确认后再调用；结果里的 `credits_cost` 要转告用户。
+如需首尾帧两张（动作幅度大的场景），再生成一张尾帧，把首帧加入 `reference_images` 保持一致性。简单动作只要首帧一张即可，别多生成。
 
-生成后把图片路径发给用户确认，满意再进入下一步（视频要花积分，别浪费）。
+生成后把图片路径发给用户确认，满意再进入下一步（视频更贵，别浪费）。
 
-### 第 2 步：上传帧到 Higgsfield
+### 第 2 步：生成视频（Google Flow · Veo）
 
-本地图片不能直接传路径，先用 higgsfield 的 media 上传工具（ToolSearch 搜 `media_upload`）拿到 `media_id`。
+不需要上传步骤，Flow 工具直接吃本地路径。
+- 有首帧（推荐）：`mcp__google-flow__flow_frames_to_video`
+  - `first_frame`: 首帧路径；有尾帧再加 `last_frame`
+  - `prompt`: 动作/运镜描述（英文），用上面的"视频 prompt 骨架"
+  - `aspect_ratio`: 与帧一致（"9:16" 或 "16:9"）
+  - `duration`: 秒数（用户没说就用 5–8 秒）
+  - `resolution`: 默认 "720p"，用户要求清晰再用 "1080p"
+  - `output_path`: 存为 `out/*.mp4`
+- 没有任何图、只有文字：`flow_text_to_video`（duration 3–15 秒）
+- 想用产品/人物/风格参考图直接出片：`flow_reference_to_video`
 
-### 第 3 步：生成视频
+提交前告诉用户这次花多少 Flow 积分，确认后再调用。
 
-用 `mcp__higgsfield__generate_video`：
-- `model`: "kling3_0_turbo"（默认。seedance_2_0 效果类似但需要 Higgsfield Pro/Ultimate 套餐且贵 3 倍，套餐不够会报 403，报错就换回默认）
-- `medias`: [{ "value": 首帧media_id, "role": "start_image" }]，有尾帧再加 end_image
-- `prompt`: 动作/运镜描述（英文）
-- `aspect_ratio` 与帧一致
-- 先带 `get_cost: true` 预查积分，告诉用户花费，确认后再真正提交
+### 第 3 步：取回结果
 
-提交后轮询结果，完成后把视频链接给用户。如返回 `recovery_tool` 立即调用。
+视频生成是异步的：用 `mcp__google-flow__flow_check_video`（免费）等待并取回。还没好就用同一个 `job_id` 再调用，**不要因为慢就重新发起生成**。完成后把 MP4 路径给用户。
 
 ### 第 4 步（可选）：增强
 
-用户嫌糊时用 `mcp__higgsfield__upscale_video`（bytedance provider，需传源视频宽高）。
+Flow 没有单独的放大工具：用户嫌糊时，用 `resolution: "1080p"` 或 "4k" 重新生成（会再花积分，先确认）；或者用本地 ffmpeg 做放大/调色。
 
 ## 版权红线（每次生成前自检，一条都不许碰）
 
@@ -73,6 +79,7 @@ description: Motion风格动画生成：参考图 → Nano Banana 生成关键�
 
 ## 规则
 
-- 每一步产出先给用户看，确认再花积分
+- 每一步产出先给用户看，确认再花 Flow 积分
+- 第一次使用若 Flow 未登录，先调用 `flow_browser_login` 一次
 - prompt 用英文写给模型，跟用户交流用中文
-- 一次只生成 1 个视频（count=1），不满意再迭代
+- 一次只生成 1 个视频，不满意再迭代
