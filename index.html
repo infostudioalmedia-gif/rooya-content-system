@@ -198,7 +198,7 @@ const SERVICES = [
     id: 'video',
     name: 'مصمم الفيديوهات',
     en: 'Video Designer · Hand-Drawn & Animation',
-    desc: 'صمّم فيديوهات بالذكاء الاصطناعي بصيغة MP4: فيديو مرسوم بخط اليد (HandDraw) أو كرتون مرسوم بالفرشاة (Claude Animation Base). بتشتغل من Claude Code.',
+    desc: 'صمّم فيديوهات بالذكاء الاصطناعي بصيغة MP4: فيديو مرسوم بخط اليد (HandDraw)، كرتون مرسوم بالفرشاة (Claude Animation Base)، أو رسم برمجي بـ٨٣ أسلوب (Claude Drawing). بتشتغل من Claude Code.',
     img: 'assets/card-video.png',
     url: 'https://github.com/infostudioalmedia-gif/rooya-content-system/tree/main/skills/handdraw-skill',
     github: 'https://github.com/infostudioalmedia-gif/rooya-content-system/tree/main/skills/handdraw-skill',
@@ -341,6 +341,10 @@ const VMODES = [
    info:'المهارة: <code>handdraw-skill</code> · مشاهد JSON ترسمها SVG بالـ Remotion وتطلّع MP4، مع تعليق صوتي اختياري بـ Edge TTS المجاني.',
    setup:'<code>node scripts/check-environment.mjs</code> داخل مجلد المهارة · المتطلبات: Node 20+ و FFmpeg و Python edge-tts.',
    cmd:(d,r,v,i)=>`استخدم مهارة handdraw-skill واعمل لي فيديو مرسوم بخط اليد بهوية رؤية، المدة ${d} ثانية، نسبة ${r}` + (v ? `، مع تعليق صوتي بصوت ${v}` : '، بدون تعليق صوتي') + `. الفكرة: ${i}`},
+  {id:'draw', name:'رسم برمجي (٨٣ أسلوب)', en:'Claude Drawing · Python', skill:'claude-drawing', path:'skills/claude-drawing', still:true,
+   info:'المهارة: <code>claude-drawing</code> · Claude يرسم الصورة بالكود (numpy + Pillow) بدون أي نموذج توليد صور، بـ٨٣ أسلوب رسم: حبر وألوان مائية وأنمي وبكسل وغيرها. تنفع مشاهد وخلفيات للفيديو.',
+   setup:'<code>pip install -r requirements.txt</code> داخل مجلد المهارة · المتطلبات: Python 3 و numpy و Pillow. أمثلة الأساليب الكاملة في المستودع الأصلي cloveric/claude-drawing-skill.',
+   cmd:(d,r,v,i)=>`استخدم مهارة claude-drawing وارسم لي مشهد بنسبة ${r} بهوية رؤية، واختار الأسلوب المناسب للفكرة. الفكرة: ${i}`},
   {id:'clawd', name:'كرتون مرسوم بالفرشاة', en:'Clawd · p5.brush Animation', path:'animation/claude-animation-base',
    info:'البيئة: <code>ClaudeAnimationBase</code> · شخصية كرتونية (Clawd أو شخصية من تصميمك) بتتحرك بـ p5.js و p5.brush وبتتصدّر MP4. القواعد كلها في <code>ANIMATION_GUIDE.md</code>.',
    setup:'<code>npm install</code> ثم <code>node render.mjs --clip --out=out/video.mp4</code> · المتطلبات: Node و Google Chrome و FFmpeg.',
@@ -363,7 +367,7 @@ function pickVideo(k){
     <p>${m.info}</p>
     <textarea id="vIdea" placeholder="اكتب فكرة الفيديو: الموضوع، المشاهد، النص المنطوق…"></textarea>
     <div class="row">
-      <select id="vDur" aria-label="المدة"><option value="15">15 ثانية</option><option value="30" selected>30 ثانية</option><option value="60">60 ثانية</option></select>
+      ${m.still ? '' : '<select id="vDur" aria-label="المدة"><option value="15">15 ثانية</option><option value="30" selected>30 ثانية</option><option value="60">60 ثانية</option></select>'}
       <select id="vRatio" aria-label="النسبة"><option>9:16</option><option>16:9</option><option>1:1</option></select>
       ${m.skill ? `<select id="vVoice" aria-label="التعليق الصوتي"><option value="ar-EG-SalmaNeural">صوت مصري (سلمى)</option><option value="ar-SA-HamedNeural">صوت سعودي (حامد)</option><option value="">بدون تعليق صوتي</option></select>` : ''}
     </div>
@@ -374,7 +378,7 @@ function pickVideo(k){
     <p id="vMsg" style="margin:10px 0 0"></p>
     <p style="margin-top:10px">التثبيت (مرة واحدة): ${m.setup}</p>`;
   $('vCopy').onclick = async () => {
-    const t = m.cmd($('vDur').value, $('vRatio').value, $('vVoice') ? $('vVoice').value : '', $('vIdea').value.trim() || '…');
+    const t = m.cmd($('vDur') ? $('vDur').value : '', $('vRatio').value, $('vVoice') ? $('vVoice').value : '', $('vIdea').value.trim() || '…');
     try { await navigator.clipboard.writeText(t); }
     catch(e){ const a = $('vIdea'); a.value = t; a.select(); document.execCommand('copy'); }
     $('vMsg').textContent = 'اتنسخ. الصقه في Claude Code وهينفّذه.';
