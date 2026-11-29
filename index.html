@@ -187,11 +187,13 @@ const SERVICES = [
   },
   {
     id: 'video',
-    soon: true,
-    name: 'تصميم الفيديو',
-    en: 'Video Design',
-    desc: 'تصميم فيديوهات بهوية رؤية بالذكاء الاصطناعي. الخدمة تحت التجهيز وهتتفتح قريبًا.',
-    img: 'assets/card-video.png'
+    name: 'مصمم الفيديوهات',
+    en: 'Video Designer · Hand-Drawn',
+    desc: 'حوّل فكرتك لفيديو مرسوم بخط اليد (Whiteboard / Explainer) بصيغة MP4 عن طريق مهارة HandDraw، مع تعليق صوتي مجاني اختياري. بتشتغل من Claude Code.',
+    img: 'assets/card-video.png',
+    url: 'https://github.com/infostudioalmedia-gif/rooya-content-system/tree/main/skills/handdraw-skill',
+    github: 'https://github.com/infostudioalmedia-gif/rooya-content-system/tree/main/skills/handdraw-skill',
+    panel: 'video' /* صفحة داخلية: مهارة HandDraw بتتشغل من Claude Code مش من المتصفح */
   },
   {
     id: 'more',
@@ -271,6 +273,37 @@ function pickMode(k, s){
   d.scrollIntoView({behavior:'smooth', block:'nearest'});
 }
 
+/* ---- مصمم الفيديوهات: مهارة HandDraw (فيديو مرسوم بخط اليد → MP4) ---- */
+function buildVideo(s){
+  $('vPanel').innerHTML = `
+    <h2>مصمم الفيديوهات</h2>
+    <p class="sub">فيديو مرسوم بخط اليد · HandDraw Skill</p>
+    <div class="modes"><button class="mode on" type="button" style="cursor:default"><span class="ic">${svg('i-t2v')}</span><b>فيديو مرسوم بخط اليد</b><small>Whiteboard · Explainer → MP4</small></button></div>
+    <div class="mdet">
+      <p>المهارة: <code>handdraw-skill</code> · بتكتب مشاهد JSON وبترسمها SVG بالـ Remotion وبتطلّع MP4. تعليق صوتي اختياري بـ Edge TTS المجاني.</p>
+      <textarea id="vIdea" placeholder="اكتب فكرة الفيديو: الموضوع، عدد المشاهد، النص المنطوق…"></textarea>
+      <div class="row">
+        <select id="vDur" aria-label="المدة"><option value="30">30 ثانية</option><option value="45">45 ثانية</option><option value="60">60 ثانية</option></select>
+        <select id="vRatio" aria-label="النسبة"><option>9:16</option><option>16:9</option><option>1:1</option></select>
+        <select id="vVoice" aria-label="التعليق الصوتي"><option value="ar-EG-SalmaNeural">صوت مصري (سلمى)</option><option value="ar-SA-HamedNeural">صوت سعودي (حامد)</option><option value="">بدون تعليق صوتي</option></select>
+      </div>
+      <div class="row">
+        <button class="btn" id="vCopy" type="button">نسخ الأمر لـ Claude</button>
+        <a class="btn line" href="${s.url}" target="_blank" rel="noopener">${svg('i-open')} المهارة على GitHub</a>
+      </div>
+      <p id="vMsg" style="margin:10px 0 0"></p>
+      <p style="margin-top:10px">التثبيت (مرة واحدة): <code>node scripts/check-environment.mjs</code> داخل مجلد المهارة، والمتطلبات Node 20+ و FFmpeg و Python edge-tts.</p>
+    </div>`;
+  $('vCopy').onclick = async () => {
+    const voice = $('vVoice').value;
+    const t = `استخدم مهارة handdraw-skill واعمل لي فيديو مرسوم بخط اليد بهوية رؤية، المدة ${$('vDur').value} ثانية، نسبة ${$('vRatio').value}` + (voice ? `، مع تعليق صوتي بصوت ${voice}` : '، بدون تعليق صوتي') + `. الفكرة: ${$('vIdea').value.trim() || '…'}`;
+    try { await navigator.clipboard.writeText(t); }
+    catch(e){ const a = $('vIdea'); a.value = t; a.select(); document.execCommand('copy'); }
+    $('vMsg').textContent = 'اتنسخ. الصقه في Claude Code وهينفّذ بمهارة handdraw-skill.';
+  };
+}
+const PANELS = { inserts: buildInserts, video: buildVideo };
+
 /* ---- viewer with hash routing so browser/phone Back & Forward work ---- */
 const holder = document.querySelector('.frame'), load = $('vLoad'), help = $('vHelp');
 let frame = null;
@@ -295,7 +328,7 @@ function openService(s){
       if (frame){ frame.remove(); frame = null; }
       current = s.id; clearTimeout(helpTimer);
       load.classList.add('off'); help.classList.add('hide');
-      buildInserts(s);
+      (PANELS[s.panel] || buildInserts)(s);
     }
   } else if (current !== s.id){
     current = s.id;
