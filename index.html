@@ -77,6 +77,24 @@ footer .copy{direction:rtl}
 @keyframes sl{from{transform:translateX(-120%)}to{transform:translateX(380%)}}
 .help{position:absolute;bottom:14px;right:50%;transform:translateX(50%);background:var(--navy);color:#fff;border-radius:99px;padding:8px 16px;font-size:13px;font-weight:500;box-shadow:0 4px 14px rgba(0,0,0,.3);white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
 .help a{color:var(--mint);font-weight:700;margin-inline-start:8px;text-decoration:underline}
+.panel{position:absolute;inset:0;overflow:auto;padding:26px 16px 40px;background:linear-gradient(165deg,#F1F8FD,#DDFFFA 40%,#B6E9F2)}
+.panel h2{text-align:center;font-weight:900;font-size:clamp(22px,5vw,32px)}
+.panel .sub{text-align:center;color:var(--blue);font-weight:300;margin:6px 0 20px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;max-width:900px;margin:0 auto}
+.mode{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font:inherit;color:var(--navy);background:rgba(255,255,255,.85);border:1.5px solid rgba(31,81,148,.28);border-radius:20px;padding:22px 12px;cursor:pointer;box-shadow:0 6px 0 rgba(15,25,79,.08);transition:transform .2s,border-color .2s}
+.mode:hover{transform:translateY(-3px);border-color:var(--navy)}
+.mode.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.mode .ic{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;background:var(--mint);color:var(--navy)}
+.mode .ic svg{width:34px;height:34px}
+.mode b{font-weight:900;font-size:18px}
+.mode small{direction:ltr;font-weight:500;font-size:12.5px;opacity:.8}
+.mode.on small{color:var(--mint);opacity:1}
+.mdet{max-width:900px;margin:18px auto 0;background:rgba(255,255,255,.9);border:1.5px solid var(--navy);border-radius:20px;padding:18px 18px 20px}
+.mdet p{color:var(--blue);font-weight:300;line-height:1.9;font-size:15px;margin-bottom:10px}
+.mdet textarea{width:100%;min-height:110px;resize:vertical;font:inherit;font-size:15px;color:var(--navy);border:1.5px solid rgba(31,81,148,.4);border-radius:14px;padding:12px;background:#fff}
+.mdet .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.mdet select{font:inherit;padding:11px 14px;border-radius:99px;border:1.5px solid var(--blue);color:var(--navy);background:#fff}
+.mdet code{direction:ltr;display:inline-block;background:var(--mint-tint);padding:1px 8px;border-radius:8px;font-size:13px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -92,6 +110,9 @@ footer .copy{direction:rtl}
   <symbol id="i-fwd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></symbol>
   <symbol id="i-reload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/></symbol>
+  <symbol id="i-t2v" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10.5 9.5 4 2.5-4 2.5z"/></symbol>
+  <symbol id="i-f2v" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="7.5" height="12" rx="2"/><rect x="14" y="6" width="7.5" height="12" rx="2"/><path d="M11 12h2"/></symbol>
+  <symbol id="i-ref" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="11" height="11" rx="2.5"/><rect x="10" y="10" width="11" height="11" rx="2.5"/></symbol>
 </svg>
 
 <main id="home">
@@ -123,6 +144,7 @@ footer .copy{direction:rtl}
     <a class="ib" id="vNew" target="_blank" rel="noopener" aria-label="فتح في تبويب جديد"><svg><use href="#i-open"/></svg><span class="lbl">تبويب جديد</span></a>
   </div>
   <div class="frame">
+    <div class="panel hide" id="vPanel"></div>
     <div class="loading" id="vLoad"><div>جاري فتح الخدمة…<div class="pr"><i></i></div></div></div>
     <div class="help hide" id="vHelp">لو الصفحة ما ظهرتش <a id="vHelpLink" target="_blank" rel="noopener">افتحها في تبويب جديد</a></div>
   </div>
@@ -158,10 +180,10 @@ const SERVICES = [
     id: 'flow',
     name: 'مصمم انسرتات AI',
     en: 'AI Inserts Designer · صور & فيديو',
-    desc: 'صمّم انسرتات صور وفيديو بالذكاء الاصطناعي عن طريق Google Flow. بتتفتح في تبويب جديد وبتحتاج حساب جوجل.',
+    desc: 'صمّم انسرتات صور وفيديو بالذكاء الاصطناعي عن طريق Google Flow. اختار نوع الانسرت: صورة من نص، فيديو من نص، فيديو من صورة، أو فيديو بمراجع. محتاج حساب جوجل.',
     img: 'assets/card-flow.png',
     url: 'https://flow.google.com/',
-    external: true /* جوجل بتمنع الفتح جوه iframe فبتتفتح في تبويب جديد */
+    panel: 'inserts' /* صفحة داخلية فيها 4 إمكانيات Google Flow MCP، وجوجل بتمنع الـ iframe فزر «افتح Flow» بيفتح تبويب جديد */
   },
   {
     id: 'video',
@@ -208,6 +230,47 @@ $('grid').innerHTML = SERVICES.map(s => s.soon ? `
     </div>
   </article>`).join('');
 
+/* ---- مصمم الانسرتات: الأربع إمكانيات بتاعت Google Flow MCP ---- */
+const MODES = [
+  {tool:'flow_generate_frame', name:'صورة من نص', en:'Text → Image', icon:'i-image', hint:'صف الصورة: الموضوع، الإضاءة، الخلفية…', need:'',
+   cmd:(i,r)=>`استخدم الأداة flow_generate_frame وصمّم لي انسرت صورة بهوية رؤية، نسبة ${r}: ${i}`},
+  {tool:'flow_text_to_video', name:'فيديو من نص', en:'Text → Video', icon:'i-t2v', hint:'صف المشهد وحركة الكاميرا…', need:'',
+   cmd:(i,r)=>`استخدم الأداة flow_text_to_video واعمل لي انسرت فيديو بهوية رؤية، نسبة ${r}: ${i}`},
+  {tool:'flow_frames_to_video', name:'فيديو من صورة', en:'Frames → Video', icon:'i-f2v', hint:'صف الحركة من صورة البداية لصورة النهاية…', need:'جهّز صورة البداية (وصورة النهاية لو عايز) وقول لـ Claude مسارها.',
+   cmd:(i,r)=>`استخدم الأداة flow_frames_to_video واعمل لي انسرت فيديو من صورة بداية (ونهاية لو موجودة)، نسبة ${r}. مسار الصور: [اكتب المسار هنا]. الحركة: ${i}`},
+  {tool:'flow_reference_to_video', name:'فيديو بمراجع', en:'Reference → Video', icon:'i-ref', hint:'صف المشهد اللي المنتج أو الشخصية أو الستايل يظهروا فيه…', need:'جهّز صور المرجع (منتج، شخصية، ستايل) وقول لـ Claude مسارها.',
+   cmd:(i,r)=>`استخدم الأداة flow_reference_to_video واعمل لي انسرت فيديو بالصور المرجعية دي، نسبة ${r}. مسار الصور: [اكتب المسار هنا]. المشهد: ${i}`}
+];
+function buildInserts(s){
+  $('vPanel').innerHTML = `
+    <h2>مصمم انسرتات AI</h2>
+    <p class="sub">اختار نوع الانسرت اللي عايزه</p>
+    <div class="modes">${MODES.map((m,k)=>`<button class="mode" type="button" data-k="${k}"><span class="ic">${svg(m.icon)}</span><b>${m.name}</b><small>${m.en}</small></button>`).join('')}</div>
+    <div class="mdet hide" id="mDet"></div>`;
+  document.querySelectorAll('.mode').forEach(b => b.onclick = () => pickMode(+b.dataset.k, s));
+}
+function pickMode(k, s){
+  const m = MODES[k];
+  document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', +b.dataset.k === k));
+  const d = $('mDet'); d.classList.remove('hide');
+  d.innerHTML = `
+    <p>الأداة: <code>${m.tool}</code>${m.need ? ' · ' + m.need : ''}</p>
+    <textarea id="mIdea" placeholder="${esc(m.hint)}"></textarea>
+    <div class="row">
+      <select id="mRatio" aria-label="النسبة"><option>9:16</option><option>16:9</option><option>1:1</option></select>
+      <button class="btn" id="mCopy" type="button">نسخ الأمر لـ Claude</button>
+      <a class="btn line" href="${s.url}" target="_blank" rel="noopener">${svg('i-open')} افتح Google Flow</a>
+    </div>
+    <p id="mMsg" style="margin:10px 0 0"></p>`;
+  $('mCopy').onclick = async () => {
+    const t = m.cmd($('mIdea').value.trim() || '…', $('mRatio').value);
+    try { await navigator.clipboard.writeText(t); }
+    catch(e){ const a = $('mIdea'); a.value = t; a.select(); document.execCommand('copy'); }
+    $('mMsg').textContent = 'اتنسخ. الصقه في Claude وهينفّذ بالأداة ' + m.tool + '.';
+  };
+  d.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
 /* ---- viewer with hash routing so browser/phone Back & Forward work ---- */
 const holder = document.querySelector('.frame'), load = $('vLoad'), help = $('vHelp');
 let frame = null;
@@ -224,7 +287,17 @@ function mountFrame(url){
 let current = null, helpTimer = null;
 
 function openService(s){
-  if (current !== s.id){
+  const isPanel = !!s.panel;
+  $('vPanel').classList.toggle('hide', !isPanel);
+  $('vGit').classList.toggle('hide', !s.github);
+  if (isPanel){
+    if (current !== s.id){
+      if (frame){ frame.remove(); frame = null; }
+      current = s.id; clearTimeout(helpTimer);
+      load.classList.add('off'); help.classList.add('hide');
+      buildInserts(s);
+    }
+  } else if (current !== s.id){
     current = s.id;
     load.classList.remove('off');
     help.classList.add('hide');
@@ -233,7 +306,7 @@ function openService(s){
     helpTimer = setTimeout(() => help.classList.remove('hide'), 9000);
   }
   $('vTitle').textContent = s.name;
-  $('vGit').href = s.github;
+  if (s.github) $('vGit').href = s.github;
   $('vNew').href = s.url;
   $('vHelpLink').href = s.url;
   $('viewer').classList.remove('hide');
@@ -251,13 +324,13 @@ function showHome(){
 }
 function route(){
   const m = location.hash.match(/^#\/([\w-]+)/);
-  const s = m && SERVICES.find(x => x.id === m[1] && !x.soon && !x.external && x.embed !== false);
+  const s = m && SERVICES.find(x => x.id === m[1] && !x.soon && !x.external && (x.panel || x.embed !== false));
   s ? openService(s) : showHome();
 }
 $('vHome').onclick = () => { location.hash = ''; };
 $('vBack').onclick = () => history.back();
 $('vFwd').onclick = () => history.forward();
-$('vReload').onclick = () => { const s = SERVICES.find(x => x.id === current); if (s){ load.classList.remove('off'); mountFrame(s.url); } };
+$('vReload').onclick = () => { const s = SERVICES.find(x => x.id === current); if (s && !s.panel){ load.classList.remove('off'); mountFrame(s.url); } };
 window.addEventListener('hashchange', route);
 route();
 </script>
