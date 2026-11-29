@@ -369,7 +369,7 @@ function pickVideo(k){
     <div class="row">
       ${m.still ? '' : '<select id="vDur" aria-label="المدة"><option value="15">15 ثانية</option><option value="30" selected>30 ثانية</option><option value="60">60 ثانية</option></select>'}
       <select id="vRatio" aria-label="النسبة"><option>9:16</option><option>16:9</option><option>1:1</option></select>
-      ${m.skill ? `<select id="vVoice" aria-label="التعليق الصوتي"><option value="ar-EG-SalmaNeural">صوت مصري (سلمى)</option><option value="ar-SA-HamedNeural">صوت سعودي (حامد)</option><option value="">بدون تعليق صوتي</option></select>` : ''}
+      ${m.skill && !m.still ? `<select id="vVoice" aria-label="التعليق الصوتي"><option value="ar-EG-SalmaNeural">صوت مصري (سلمى)</option><option value="ar-SA-HamedNeural">صوت سعودي (حامد)</option><option value="">بدون تعليق صوتي</option></select>` : ''}
     </div>
     <div class="row">
       <button class="btn" id="vCopy" type="button">نسخ الأمر لـ Claude</button>
