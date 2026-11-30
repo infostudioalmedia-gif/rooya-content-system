@@ -100,10 +100,6 @@ footer .copy{direction:rtl}
 .mout{margin-top:14px;color:var(--blue);font-weight:500;line-height:1.9}
 .mout img,.mout video{display:block;max-width:100%;max-height:70vh;border-radius:14px;margin:6px auto}
 .mout .row{justify-content:center}
-.mset{max-width:900px;margin:16px auto 0;color:var(--blue);font-size:14px}
-.mset summary{cursor:pointer;font-weight:700}
-.mset label{display:block;margin-top:10px}
-.mset input{display:block;width:100%;margin-top:4px;font:inherit;padding:10px 12px;border-radius:12px;border:1.5px solid rgba(31,81,148,.4)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -251,31 +247,24 @@ const MODES = [
   {ep:'ref-video',    name:'فيديو بمراجع',  en:'Reference → Video', icon:'i-ref',   hint:'صف المشهد اللي المنتج أو الشخصية أو الستايل يظهروا فيه…', video:true,
    files:[{k:'refs', label:'صور المرجع (منتج، شخصية، ستايل)', multi:true, req:true}]}
 ];
+/* سيرفر رؤية المشترك (Tailscale Funnel). كلمة الدخول بتتسأل مرة واحدة وتتحفظ في المتصفح */
+const FLOW_SERVER = 'https://rooya-flow.tail89bb9d.ts.net';
 const cfg = {
-  get url(){ return (localStorage.getItem('rooyaFlowUrl') || 'http://localhost:8790').replace(/\/+$/,''); },
-  set url(v){ localStorage.setItem('rooyaFlowUrl', v.trim()); },
+  url: FLOW_SERVER,
   get key(){ return localStorage.getItem('rooyaFlowKey') || ''; },
-  set key(v){ localStorage.setItem('rooyaFlowKey', v.trim()); }
+  set key(v){ v ? localStorage.setItem('rooyaFlowKey', v.trim()) : localStorage.removeItem('rooyaFlowKey'); }
 };
+function ensureKey(){
+  if (!cfg.key){ const k = prompt('اكتب كلمة دخول سيرفر رؤية (بتتسأل مرة واحدة بس على الجهاز ده):'); if (k) cfg.key = k; }
+  return !!cfg.key;
+}
 function buildInserts(s){
   $('vPanel').innerHTML = `
     <h2>مصمم انسرتات AI</h2>
     <p class="sub">اختار نوع الانسرت اللي عايزه</p>
     <div class="modes">${MODES.map((m,k)=>`<button class="mode" type="button" data-k="${k}"><span class="ic">${svg(m.icon)}</span><b>${m.name}</b><small>${m.en}</small></button>`).join('')}</div>
-    <div class="mdet hide" id="mDet"></div>
-    <details class="mset"><summary>إعدادات الاتصال بالسيرفر</summary>
-      <label>رابط السيرفر<input id="cUrl" dir="ltr" value="${esc(cfg.url)}"></label>
-      <label>كلمة الدخول<input id="cKey" dir="ltr" type="password" value="${esc(cfg.key)}" autocomplete="off"></label>
-      <div class="row"><button class="btn line" id="cSave" type="button">حفظ واختبار</button><span id="cMsg"></span></div>
-    </details>`;
+    <div class="mdet hide" id="mDet"></div>`;
   document.querySelectorAll('.mode').forEach(b => b.onclick = () => pickMode(+b.dataset.k, s));
-  $('cSave').onclick = async () => {
-    cfg.url = $('cUrl').value; cfg.key = $('cKey').value;
-    $('cMsg').textContent = 'بيختبر…';
-    try { const r = await fetch(cfg.url + '/api/ping', {headers:{'X-Rooya-Key':cfg.key}}); const j = await r.json();
-      $('cMsg').textContent = r.ok ? `متصل. اتستخدم النهارده ${j.used_today} من ${j.limit}` : (j.detail || 'فشل'); }
-    catch(e){ $('cMsg').textContent = 'مش قادر يوصل للسيرفر'; }
-  };
 }
 function fmtSec(n){ return Math.floor(n/60) + ':' + String(n%60).padStart(2,'0'); }
 function pickMode(k, s){
@@ -297,7 +286,7 @@ function pickMode(k, s){
 async function generate(m){
   const out = $('mOut'), idea = $('mIdea').value.trim();
   if (!idea){ out.textContent = 'اكتب وصف الانسرت الأول.'; return; }
-  if (!cfg.key){ out.textContent = 'اكتب كلمة الدخول في «إعدادات الاتصال» تحت الأول.'; return; }
+  if (!ensureKey()){ out.textContent = 'محتاج كلمة الدخول عشان تصمّم.'; return; }
   const fd = new FormData();
   fd.append('prompt', idea); fd.append('aspect_ratio', $('mRatio').value);
   if ($('mDur')) fd.append('duration', $('mDur').value);
@@ -310,6 +299,7 @@ async function generate(m){
   try {
     const r = await fetch(`${cfg.url}/api/${m.ep}`, {method:'POST', headers:{'X-Rooya-Key':cfg.key}, body:fd});
     const j = await r.json();
+    if (r.status === 401) cfg.key = '';
     if (!r.ok) throw new Error(j.detail || 'فشل الطلب');
     await poll(j.job_id, m, out);
   } catch(e){ out.textContent = 'حصلت مشكلة: ' + (e.message === 'Failed to fetch' ? 'مش قادر يوصل للسيرفر' : e.message); }
